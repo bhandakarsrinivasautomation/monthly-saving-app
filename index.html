@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wealth Growth Calculator</title>
+<style>
+  :root{
+    --bg1:#0f2027;
+    --bg2:#203a43;
+    --bg3:#2c5364;
+    --accent:#00c9a7;
+    --accent2:#845ec2;
+    --gold:#ffc75f;
+    --card:#ffffff;
+    --text-dark:#1f2937;
+    --text-muted:#6b7280;
+    --danger:#ff6f91;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Roboto, Arial, sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2) 50%,var(--bg3));
+    min-height:100vh;
+    color:var(--text-dark);
+    padding:24px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+  header{
+    text-align:center;
+    color:#fff;
+    margin-bottom:28px;
+  }
+  header h1{
+    margin:0 0 6px;
+    font-size:2.1rem;
+    background:linear-gradient(90deg,var(--accent),var(--gold));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    font-weight:800;
+  }
+  header p{margin:0;color:#cbd5e1;font-size:0.95rem;}
+
+  .layout{
+    display:grid;
+    grid-template-columns:380px 1fr;
+    gap:22px;
+  }
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:16px;
+    padding:22px 24px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.25);
+  }
+  .card h2{
+    margin:0 0 18px;
+    font-size:1.15rem;
+    color:var(--bg1);
+    display:flex;align-items:center;gap:8px;
+  }
+
+  label{
+    display:block;
+    font-size:0.82rem;
+    font-weight:600;
+    color:var(--text-muted);
+    margin:14px 0 6px;
+  }
+  label:first-of-type{margin-top:0;}
+
+  input[type=number], select{
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1.5px solid #e2e8f0;
+    font-size:0.95rem;
+    background:#f8fafc;
+    color:var(--text-dark);
+    outline:none;
+    transition:border-color .15s;
+  }
+  input[type=number]:focus, select:focus{
+    border-color:var(--accent);
+    background:#fff;
+  }
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  .calc-btn{
+    margin-top:20px;
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:12px;
+    background:linear-gradient(90deg,var(--accent),#00b4d8);
+    color:#fff;
+    font-weight:700;
+    font-size:1rem;
+    cursor:pointer;
+    box-shadow:0 6px 16px rgba(0,201,167,0.35);
+    transition:transform .1s;
+  }
+  .calc-btn:active{transform:scale(0.98);}
+
+  .results-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:16px;
+    margin-bottom:22px;
+  }
+  @media (max-width:640px){
+    .results-grid{grid-template-columns:1fr;}
+  }
+  .stat{
+    border-radius:14px;
+    padding:18px;
+    color:#fff;
+    position:relative;
+    overflow:hidden;
+  }
+  .stat .label{font-size:0.8rem;opacity:0.9;font-weight:600;letter-spacing:.3px;}
+  .stat .value{font-size:1.5rem;font-weight:800;margin-top:6px;}
+  .stat.invested{background:linear-gradient(135deg,#4facfe,#00f2fe);}
+  .stat.interest{background:linear-gradient(135deg,#f857a6,#ff5858);}
+  .stat.maturity{background:linear-gradient(135deg,#845ec2,#d65db1);}
+
+  .legend{display:flex;gap:18px;margin:6px 0 14px;flex-wrap:wrap;}
+  .legend span{display:flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--text-muted);}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block;}
+
+  canvas{width:100%;max-width:100%;}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:16px;
+    font-size:0.87rem;
+  }
+  thead th{
+    text-align:right;
+    padding:10px 8px;
+    background:var(--bg2);
+    color:#fff;
+    position:sticky;top:0;
+  }
+  thead th:first-child, tbody td:first-child{text-align:left;}
+  tbody td{
+    padding:8px;
+    text-align:right;
+    border-bottom:1px solid #eef1f5;
+  }
+  tbody tr:nth-child(even){background:#f8fafc;}
+  .table-wrap{max-height:340px;overflow:auto;border-radius:10px;border:1px solid #eef1f5;}
+
+  .hint{font-size:0.78rem;color:var(--text-muted);margin-top:4px;}
+  .footer-note{text-align:center;color:#cbd5e1;font-size:0.78rem;margin-top:26px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wealth Growth Calculator</h1>
+    <p>See how your one-time investment and regular contributions grow with compounding, year after year.</p>
+  </header>
+
+  <div class="layout">
+    <!-- INPUT CARD -->
+    <div class="card">
+      <h2>Your Investment Details</h2>
+
+      <label for="initial">Initial Investment (₹)</label>
+      <input type="number" id="initial" value="1000000" min="0" step="1000" />
+
+      <div class="row2">
+        <div>
+          <label for="contribAmount">Contribution Amount (₹)</label>
+          <input type="number" id="contribAmount" value="10000" min="0" step="500" />
+        </div>
+        <div>
+          <label for="contribFreq">Contribution Frequency</label>
+          <select id="contribFreq">
+            <option value="12">Monthly</option>
+            <option value="4">Quarterly</option>
+            <option value="2">Half-Yearly</option>
+            <option value="1">Yearly</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="rate">Expected Annual Interest Rate (%)</label>
+      <input type="number" id="rate" value="10" min="0" step="0.1" />
+
+      <label for="compFreq">Compounding Frequency</label>
+      <select id="compFreq">
+        <option value="1">Yearly</option>
+        <option value="2">Half-Yearly</option>
+        <option value="4">Quarterly</option>
+        <option value="12" selected>Monthly</option>
+      </select>
+
+      <label for="years">Investment Duration (Years)</label>
+      <input type="number" id="years" value="20" min="1" step="1" />
+      <div class="hint">Try 10, 20 or 30 years to compare long-term growth.</div>
+
+      <button class="calc-btn" onclick="calculate()">Calculate Growth</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div>
+      <div class="results-grid">
+        <div class="stat invested">
+          <div class="label">TOTAL INVESTED</div>
+          <div class="value" id="outInvested">₹0</div>
+        </div>
+        <div class="stat interest">
+          <div class="label">TOTAL INTEREST EARNED</div>
+          <div class="value" id="outInterest">₹0</div>
+        </div>
+        <div class="stat maturity">
+          <div class="label">MATURITY VALUE</div>
+          <div class="value" id="outMaturity">₹0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Year-wise Growth</h2>
+        <div class="legend">
+          <span><i class="dot" style="background:#4facfe"></i> Invested Amount</span>
+          <span><i class="dot" style="background:#ff5858"></i> Interest Earned</span>
+        </div>
+        <canvas id="chart" height="260"></canvas>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Invested (Cumulative)</th>
+                <th>Interest (Cumulative)</th>
+                <th>Year-End Value</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">All figures are illustrative estimates based on the inputs provided, not a guarantee of actual returns.</div>
+</div>
+
+<script>
+function formatINR(num){
+  num = Math.round(num);
+  let isNeg = num < 0;
+  num = Math.abs(num);
+  let str = num.toString();
+  let last3 = str.substring(str.length - 3);
+  let other = str.substring(0, str.length - 3);
+  if(other !== '') last3 = ',' + last3;
+  let formatted = other.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + last3;
+  return (isNeg? '-' : '') + '₹' + formatted;
+}
+
+function gcd(a,b){ return b === 0 ? a : gcd(b, a % b); }
+function lcm(a,b){ return (a*b) / gcd(a,b); }
+
+function calculate(){
+  const initial = parseFloat(document.getElementById('initial').value) || 0;
+  const contribAmount = parseFloat(document.getElementById('contribAmount').value) || 0;
+  const contribFreq = parseInt(document.getElementById('contribFreq').value);
+  const annualRate = parseFloat(document.getElementById('rate').value) || 0;
+  const compFreq = parseInt(document.getElementById('compFreq').value);
+  const years = parseInt(document.getElementById('years').value) || 0;
+
+  const subPerYear = lcm(contribFreq, compFreq);
+  const totalSubPeriods = years * subPerYear;
+  const contribEvery = subPerYear / contribFreq;
+  const compEvery = subPerYear / compFreq;
+  const ratePerComp = (annualRate / 100) / compFreq;
+
+  let balance = initial;
+  let totalInvested = initial;
+
+  const yearData = []; // {year, invested, interest, value}
+
+  for(let sp = 1; sp <= totalSubPeriods; sp++){
+    if(sp % contribEvery === 0){
+      balance += contribAmount;
+      totalInvested += contribAmount;
+    }
+    if(sp % compEvery === 0){
+      balance *= (1 + ratePerComp);
+    }
+    if(sp % subPerYear === 0){
+      const year = sp / subPerYear;
+      yearData.push({
+        year: year,
+        invested: totalInvested,
+        interest: balance - totalInvested,
+        value: balance
+      });
+    }
+  }
+
+  const totalInterest = balance - totalInvested;
+
+  document.getElementById('outInvested').textContent = formatINR(totalInvested);
+  document.getElementById('outInterest').textContent = formatINR(totalInterest);
+  document.getElementById('outMaturity').textContent = formatINR(balance);
+
+  renderTable(yearData);
+  renderChart(yearData);
+}
+
+function renderTable(yearData){
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  yearData.forEach(d => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${d.year}</td><td>${formatINR(d.invested)}</td><td>${formatINR(d.interest)}</td><td>${formatINR(d.value)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderChart(yearData){
+  const canvas = document.getElementById('chart');
+  const dpr = window.devicePixelRatio || 1;
+  const cssWidth = canvas.parentElement.clientWidth - 4;
+  const cssHeight = 260;
+  canvas.width = cssWidth * dpr;
+  canvas.height = cssHeight * dpr;
+  canvas.style.width = cssWidth + 'px';
+  canvas.style.height = cssHeight + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssWidth,cssHeight);
+
+  if(yearData.length === 0) return;
+
+  const padding = {top:14, right:14, bottom:28, left:70};
+  const chartW = cssWidth - padding.left - padding.right;
+  const chartH = cssHeight - padding.top - padding.bottom;
+
+  const maxValue = Math.max(...yearData.map(d => d.value));
+  const niceMax = maxValue === 0 ? 1 : maxValue * 1.08;
+
+  // gridlines + y labels
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '11px Segoe UI, Arial';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  const gridLines = 5;
+  for(let i=0;i<=gridLines;i++){
+    const y = padding.top + chartH - (chartH * i / gridLines);
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(padding.left + chartW, y);
+    ctx.stroke();
+    const val = niceMax * i / gridLines;
+    ctx.fillText(formatINR(val), padding.left - 8, y);
+  }
+
+  // bars
+  const n = yearData.length;
+  const slot = chartW / n;
+  const barW = Math.min(slot * 0.6, 40);
+
+  ctx.textAlign = 'center';
+  yearData.forEach((d, idx) => {
+    const cx = padding.left + slot * idx + slot/2;
+    const investedH = (d.invested / niceMax) * chartH;
+    const interestH = (d.interest / niceMax) * chartH;
+    const baseY = padding.top + chartH;
+
+    ctx.fillStyle = '#4facfe';
+    ctx.fillRect(cx - barW/2, baseY - investedH, barW, investedH);
+
+    ctx.fillStyle = '#ff5858';
+    ctx.fillRect(cx - barW/2, baseY - investedH - interestH, barW, interestH);
+
+    // x labels: show every Nth year if too many
+    const showEvery = n > 20 ? Math.ceil(n/15) : 1;
+    if(idx % showEvery === 0 || idx === n-1){
+      ctx.fillStyle = '#374151';
+      ctx.font = '11px Segoe UI, Arial';
+      ctx.fillText('Y'+d.year, cx, baseY + 16);
+    }
+  });
+}
+
+window.addEventListener('resize', () => calculate());
+calculate();
+</script>
+</body>
+</html>
